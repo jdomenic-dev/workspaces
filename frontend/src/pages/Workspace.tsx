@@ -13,20 +13,24 @@ export default function Workspace() {
   const [abiertos, setAbiertos] = useState<EspacioResumen[]>([]);
   const [cerrados, setCerrados] = useState<EspacioResumen[]>([]);
   const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [mostrarNuevo, setMostrarNuevo] = useState(false);
 
   const cargar = useCallback(() => {
     setCargando(true);
+    setError(null);
     Promise.all([
       api.workspace(usuarioId),
       api.espacios(usuarioId, "abierto"),
       api.espacios(usuarioId, "cerrado"),
-    ]).then(([ws, ab, ce]) => {
-      setInfo(ws);
-      setAbiertos(ab);
-      setCerrados(ce);
-      setCargando(false);
-    });
+    ])
+      .then(([ws, ab, ce]) => {
+        setInfo(ws);
+        setAbiertos(ab);
+        setCerrados(ce);
+      })
+      .catch((e: Error) => setError(e.message))
+      .finally(() => setCargando(false));
   }, [usuarioId]);
 
   useEffect(() => {
@@ -35,6 +39,10 @@ export default function Workspace() {
 
   if (cargando) {
     return <p className="cargando">Cargando tu workspace...</p>;
+  }
+
+  if (error) {
+    return <p className="error">{error}</p>;
   }
 
   return (

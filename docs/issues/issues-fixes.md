@@ -16,6 +16,9 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 8 | ISS-05 | Medio | Los invitados no se validan al abrir un espacio | `fix(espacios): validate invitees when opening a space` | Corregido |
 | 9 | ISS-06 | Medio | Los espacios cerrados se ordenan por fecha de creación | `fix(espacios): sort closed spaces by close date and trim names` | Corregido |
 | 10 | ISS-10 | Bajo | Un nombre de espacio con solo espacios se guarda vacío | `fix(espacios): sort closed spaces by close date and trim names` | Corregido |
+| 11 | ISS-08 | Medio | El front queda en "Cargando..." infinito si falla la carga del workspace | `fix(frontend): show workspace load errors, fix typo and encode space id` | Corregido |
+| 12 | ISS-11 | Bajo | Error de ortografía en el formulario de nuevo espacio | `fix(frontend): show workspace load errors, fix typo and encode space id` | Corregido |
+| 13 | ISS-13 | Bajo | Los ids no se codifican en las URLs del cliente HTTP | `fix(frontend): show workspace load errors, fix typo and encode space id` | Corregido |
 
 El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerrequisito** de los demás tests de regresión: varios comparan listas exactas y un test que escribe en la base compartida los volvería dependientes del orden de ejecución.
 
@@ -154,3 +157,27 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 **Verde.** `44 passed`.
 
 **Archivos.** `backend/app/routers/espacios.py`, `backend/tests/test_espacios.py`.
+
+---
+
+## ISS-08: el workspace muestra el error en vez de quedarse cargando
+
+**Qué estaba mal.** En `Workspace.tsx`, el `Promise.all(...).then(...)` no tenía `.catch`. Si un cliente abría `/workspace`, el servidor respondía `403` y la pantalla se quedaba en "Cargando tu workspace..." para siempre. La especificación pide no dejar nunca un "Cargando..." infinito.
+
+**Qué se cambió.** Se agregó un estado `error`, un `.catch` que guarda el mensaje del servidor y un `.finally` que apaga `cargando` en ambos casos. Si hay error, se muestra con la clase `.error`. Es el mismo patrón que ya usa `MisEspacios.tsx`.
+
+**Verificación.** El front no tiene runner de pruebas, así que se comprobó con `npm run typecheck` (sin errores), `vite build` (compila) y prueba manual en la UI: un cliente que abre `/workspace` ve "Solo el dueño puede ver el workspace" en lugar de "Cargando...".
+
+**Archivos.** `frontend/src/pages/Workspace.tsx`.
+
+## ISS-11: ortografía del formulario
+
+**Qué estaba mal.** El título del formulario decía "Abrir nuevo epacio".
+
+**Qué se cambió.** Ahora dice "Abrir nuevo espacio". **Archivos.** `frontend/src/components/NuevoEspacio.tsx`.
+
+## ISS-13: el id del espacio se codifica en la URL
+
+**Qué estaba mal.** `api.espacio` interpolaba el id sin `encodeURIComponent`; un id con `/`, `?` o `#` rompería la ruta. (La otra función citada en el issue, la del HTML del reporte, ya se corrigió con ISS-02.)
+
+**Qué se cambió.** El id pasa por `encodeURIComponent`. **Archivos.** `frontend/src/api.ts`.

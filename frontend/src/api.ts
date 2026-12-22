@@ -31,7 +31,7 @@ export const api = {
   workspace: (usuarioId: string) => request<Workspace>("/api/workspace", usuarioId),
   espacios: (usuarioId: string, estatus: EstatusEspacio) =>
     request<EspacioResumen[]>(`/api/espacios?estatus=${estatus}`, usuarioId),
-  espacio: (usuarioId: string, id: string) => request<EspacioDetalle>(`/api/espacios/${id}`, usuarioId),
+  espacio: (usuarioId: string, id: string) => request<EspacioDetalle>(`/api/espacios/${encodeURIComponent(id)}`, usuarioId),
   reportes: (usuarioId: string) => request<Reporte[]>("/api/reportes", usuarioId),
   crearEspacio: (usuarioId: string, datos: { nombre: string; reporte_id: string; invitados: string[] }) =>
     request<EspacioResumen>("/api/espacios", usuarioId, { method: "POST", body: JSON.stringify(datos) }),
