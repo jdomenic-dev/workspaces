@@ -11,7 +11,7 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 3 | ISS-16 | Bajo | El comando de pruebas del README no funciona | `fix(tests): add pythonpath so plain pytest works` | Corregido |
 | 4 | ISS-02 | Crítico | El HTML del reporte se entrega sin autenticar ni autorizar | `fix(reportes): require authorization to read a report` | Corregido |
 | 5 | ISS-03 | Alto | La métrica de espacios abiertos cuenta también los cerrados | `fix(workspace): count only open spaces in the metric` | Corregido |
-| 6 | ISS-07 | Medio | Los tests existentes no detectan los defectos de las reglas | `fix(workspace): count only open spaces in the metric` | Corregido (parcial: ver nota) |
+| 6 | ISS-07 | Medio | Los tests existentes no detectan los defectos de las reglas | `fix(workspace): count only open spaces in the metric` | Corregido |
 | 7 | ISS-04 | Alto | Se puede abrir un espacio con un reporte de otro workspace o inexistente | `fix(espacios): reject reports that do not belong to the workspace` | Corregido |
 | 8 | ISS-05 | Medio | Los invitados no se validan al abrir un espacio | `fix(espacios): validate invitees when opening a space` | Corregido |
 | 9 | ISS-06 | Medio | Los espacios cerrados se ordenan por fecha de creación | `fix(espacios): sort closed spaces by close date and trim names` | Corregido |
@@ -102,7 +102,20 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 
 **Qué se cambió.** Se completó con `assert datos["espacios_abiertos"] == 4` y se agregó un test para otro workspace (`u-diego`, esperado `2`), para que el valor no pueda estar fijo en el código.
 
-**Nota (corrección parcial).** Este commit arregla el test sin `assert`. La otra parte de ISS-07, "agregar un test de regresión por cada issue funcional", se cumple a medida que se corrige cada issue; por eso el estado final se confirmará al cerrar todos.
+**Cierre.** La segunda parte del issue ("un test de regresión por cada issue funcional") se cumplió a medida que se corrigió cada uno. Mapa de issue a test:
+
+| Issue | Test de regresión |
+| --- | --- |
+| ISS-01 | `test_cliente_solo_lista_espacios_donde_esta_invitado` (5 clientes), `test_espacios.py` |
+| ISS-02 | `test_reportes.py` (12 casos de 401, 404, 403 y 200) |
+| ISS-03 | `test_metrica_espacios_abiertos` y `test_metrica_cuenta_solo_los_abiertos_de_su_workspace`, `test_workspace.py` |
+| ISS-04 | `test_abrir_espacio_con_reporte_ajeno_o_inexistente_regresa_422`, `test_espacios.py` |
+| ISS-05 | `test_abrir_espacio_valida_invitados` (5 casos), `test_espacios.py` |
+| ISS-06 | `test_cerrados_se_ordenan_por_fecha_de_cierre`, `test_espacios.py` |
+| ISS-09 | `test_aislamiento_bd.py` |
+| ISS-10 | `test_nombre_de_solo_espacios_regresa_422`, `test_espacios.py` |
+
+**Sin test automatizado, y por qué.** ISS-16 (el comando `pytest` del README: el único test posible sería correr `pytest` dentro de `pytest`), ISS-08, ISS-11, ISS-12 e ISS-13 (frontend: el proyecto no trae runner de pruebas de front; se verificaron con `typecheck`, `build` y prueba en navegador), ISS-14 (Docker) e ISS-15 (documentación).
 
 **Archivos.** `backend/tests/test_workspace.py`.
 
