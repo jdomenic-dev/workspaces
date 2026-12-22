@@ -13,6 +13,7 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 5 | ISS-03 | Alto | La métrica de espacios abiertos cuenta también los cerrados | `fix(workspace): count only open spaces in the metric` | Corregido |
 | 6 | ISS-07 | Medio | Los tests existentes no detectan los defectos de las reglas | `fix(workspace): count only open spaces in the metric` | Corregido (parcial: ver nota) |
 | 7 | ISS-04 | Alto | Se puede abrir un espacio con un reporte de otro workspace o inexistente | `fix(espacios): reject reports that do not belong to the workspace` | Corregido |
+| 8 | ISS-05 | Medio | Los invitados no se validan al abrir un espacio | `fix(espacios): validate invitees when opening a space` | Corregido |
 
 El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerrequisito** de los demás tests de regresión: varios comparan listas exactas y un test que escribe en la base compartida los volvería dependientes del orden de ejecución.
 
@@ -109,5 +110,19 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 **Qué se cambió.** Antes de insertar, se consulta `reportes WHERE id = ? AND workspace_id = ?`; si no hay fila, `422` con "El reporte no existe o no pertenece a tu workspace". Cinco líneas en `crear_espacio`.
 
 **Verde.** `35 passed`. El test existente `test_dueno_abre_espacio` (reporte propio) sigue pasando. Con la API en marcha, `rep-004` y `NO-EXISTE` responden `422`.
+
+**Archivos.** `backend/app/routers/espacios.py`, `backend/tests/test_espacios.py`.
+
+---
+
+## ISS-05: los invitados se validan al abrir un espacio
+
+**Qué estaba mal.** `POST /api/espacios` insertaba cualquier id de `invitados` con `INSERT OR IGNORE`. Los docs piden `404` si un invitado no existe y `422` si no es de tipo `cliente`, sin crear nada. Se guardaban ids inexistentes y se podía invitar a un dueño o al propio dueño.
+
+**Rojo.** `test_abrir_espacio_valida_invitados` (5 casos: inexistente, cliente válido más inexistente, dueño de otro workspace, el propio dueño, e inexistente más dueño). Antes del arreglo: `5 failed`. Cada caso comprueba además que la lista de abiertos no cambia.
+
+**Qué se cambió.** Antes de crear el espacio se consultan los tipos de todos los ids invitados en una sola consulta. Si falta alguno, `404`; si alguno no es `cliente`, `422`. El `404` va antes que el `422` (criterio D3 de `docs/decisiones_abiertas.md`). Los ids repetidos en la lista se tratan como uno.
+
+**Verde.** `40 passed`. Un sondeo con base temporal confirma los mensajes: `404 Usuario invitado no encontrado: fantasma` y `422 Solo se puede invitar a usuarios de tipo cliente`, y que una lista válida (incluso con un id repetido) sigue respondiendo `201`.
 
 **Archivos.** `backend/app/routers/espacios.py`, `backend/tests/test_espacios.py`.

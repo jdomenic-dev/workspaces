@@ -105,3 +105,28 @@ def test_abrir_espacio_con_reporte_ajeno_o_inexistente_regresa_422(client, repor
     assert resp.status_code == 422
     abiertos_despues = client.get("/api/espacios?estatus=abierto", headers=como("u-laura")).json()
     assert [e["id"] for e in abiertos_despues] == [e["id"] for e in abiertos_antes]
+
+
+# ISS-05: los invitados deben existir (404) y ser clientes (422); si alguno falla no se crea nada.
+@pytest.mark.parametrize(
+    ("invitados", "codigo"),
+    [
+        (["fantasma"], 404),
+        (["u-marta", "fantasma"], 404),
+        (["u-diego"], 422),  # dueno de otro workspace
+        (["u-laura"], 422),  # el propio dueno
+        (["fantasma", "u-diego"], 404),  # 404 antes que 422
+    ],
+)
+def test_abrir_espacio_valida_invitados(client, invitados, codigo):
+    antes = client.get("/api/espacios?estatus=abierto", headers=como("u-laura")).json()
+
+    resp = client.post(
+        "/api/espacios",
+        json={"nombre": "Invitados invalidos", "reporte_id": "rep-001", "invitados": invitados},
+        headers=como("u-laura"),
+    )
+
+    assert resp.status_code == codigo
+    despues = client.get("/api/espacios?estatus=abierto", headers=como("u-laura")).json()
+    assert [e["id"] for e in despues] == [e["id"] for e in antes]

@@ -87,6 +87,17 @@ def crear_espacio(
 ):
     """Abre un espacio nuevo en el workspace del dueño y deja invitados a los clientes indicados."""
     ws = workspace_de(conn, usuario)
+    ids_invitados = set(datos.invitados)
+    if ids_invitados:
+        marcas = ",".join("?" * len(ids_invitados))
+        tipos = dict(
+            conn.execute(f"SELECT id, tipo FROM usuarios WHERE id IN ({marcas})", list(ids_invitados)).fetchall()
+        )
+        faltantes = ids_invitados - tipos.keys()
+        if faltantes:
+            raise HTTPException(status_code=404, detail=f"Usuario invitado no encontrado: {sorted(faltantes)[0]}")
+        if any(tipo != "cliente" for tipo in tipos.values()):
+            raise HTTPException(status_code=422, detail="Solo se puede invitar a usuarios de tipo cliente")
     reporte = conn.execute(
         "SELECT 1 FROM reportes WHERE id = ? AND workspace_id = ?", (datos.reporte_id, ws["id"])
     ).fetchone()
