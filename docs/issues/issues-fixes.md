@@ -9,6 +9,7 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 1 | ISS-09 | Medio | Los tests comparten una misma base de datos | `test: isolate database per test` | Corregido |
 | 2 | ISS-01 | Crítico | Un cliente ve espacios a los que no fue invitado | `fix(espacios): list only the spaces a client was invited to` | Corregido |
 | 3 | ISS-16 | Bajo | El comando de pruebas del README no funciona | `fix(tests): add pythonpath so plain pytest works` | Corregido |
+| 4 | ISS-02 | Crítico | El HTML del reporte se entrega sin autenticar ni autorizar | `fix(reportes): require authorization to read a report` | Corregido |
 
 El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerrequisito** de los demás tests de regresión: varios comparan listas exactas y un test que escribe en la base compartida los volvería dependientes del orden de ejecución.
 
@@ -53,3 +54,19 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 **Verde.** `pytest` a secas desde `backend/`: `20 passed`. `python -m pytest` y el comando desde la raíz del repo siguen funcionando.
 
 **Archivos.** `backend/pytest.ini`. No lleva test propio: el único test posible sería correr `pytest` dentro de `pytest`.
+
+---
+
+## ISS-02: el HTML del reporte exige autenticación y autorización
+
+**Qué estaba mal.** `GET /api/reportes/{id}/html` recibía `usuario_id` por la URL y nunca lo usaba. No pedía el header `X-User-Id`, así que cualquiera descargaba cualquier reporte, de cualquier workspace.
+
+**Rojo.** Se escribió `backend/tests/test_reportes.py` (casos de 401, 404, 403 y 200). Antes del arreglo, 10 de los 11 tests nuevos fallaban y el endpoint respondía `422` por el parámetro obligatorio.
+
+**Qué se cambió.**
+- Backend: el endpoint usa `usuario_actual` (header `X-User-Id`). Orden `401`, `404`, `403`. Lo ve el dueño del workspace del reporte, o un cliente invitado a al menos un espacio (abierto o cerrado) que use ese reporte. Se quita el parámetro `usuario_id`.
+- Frontend: `api.reporteHtml` pide el HTML con `fetch` y el header, y `Espacio.tsx` lo muestra con `<iframe srcDoc>`, con estados "Cargando reporte..." y error. Criterio documentado en `docs/decisiones_abiertas.md` (D1 y D2).
+
+**Verde.** `32 passed`. `npm run typecheck` sin errores. Prueba con la API en marcha: sin header `401`; `u-ruben` (sin invitaciones) `403`; `u-marta` en `rep-001` `200`; `u-marta` en `rep-002` `403`; `u-laura` (dueña) `200`; `u-diego` (otro dueño) `403`; reporte inexistente `404`. Una verificación independiente confirmó que quitar el chequeo de acceso hace fallar 3 tests.
+
+**Archivos.** `backend/app/routers/reportes.py`, `backend/tests/test_reportes.py`, `frontend/src/api.ts`, `frontend/src/pages/Espacio.tsx`.
