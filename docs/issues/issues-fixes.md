@@ -14,6 +14,8 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 6 | ISS-07 | Medio | Los tests existentes no detectan los defectos de las reglas | `fix(workspace): count only open spaces in the metric` | Corregido (parcial: ver nota) |
 | 7 | ISS-04 | Alto | Se puede abrir un espacio con un reporte de otro workspace o inexistente | `fix(espacios): reject reports that do not belong to the workspace` | Corregido |
 | 8 | ISS-05 | Medio | Los invitados no se validan al abrir un espacio | `fix(espacios): validate invitees when opening a space` | Corregido |
+| 9 | ISS-06 | Medio | Los espacios cerrados se ordenan por fecha de creación | `fix(espacios): sort closed spaces by close date and trim names` | Corregido |
+| 10 | ISS-10 | Bajo | Un nombre de espacio con solo espacios se guarda vacío | `fix(espacios): sort closed spaces by close date and trim names` | Corregido |
 
 El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerrequisito** de los demás tests de regresión: varios comparan listas exactas y un test que escribe en la base compartida los volvería dependientes del orden de ejecución.
 
@@ -124,5 +126,31 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 **Qué se cambió.** Antes de crear el espacio se consultan los tipos de todos los ids invitados en una sola consulta. Si falta alguno, `404`; si alguno no es `cliente`, `422`. El `404` va antes que el `422` (criterio D3 de `docs/decisiones_abiertas.md`). Los ids repetidos en la lista se tratan como uno.
 
 **Verde.** `40 passed`. Un sondeo con base temporal confirma los mensajes: `404 Usuario invitado no encontrado: fantasma` y `422 Solo se puede invitar a usuarios de tipo cliente`, y que una lista válida (incluso con un id repetido) sigue respondiendo `201`.
+
+**Archivos.** `backend/app/routers/espacios.py`, `backend/tests/test_espacios.py`.
+
+---
+
+## ISS-06: los espacios cerrados se ordenan por fecha de cierre
+
+**Qué estaba mal.** `_espacios_visibles` ordenaba siempre por `creado_en`. Los docs piden que la lista de cerrados vaya por `cerrado_en`, el más reciente primero. Para Pepsi el orden era `esp-006, 005, 007` y debía ser `esp-007, 005, 006`.
+
+**Rojo.** `test_cerrados_se_ordenan_por_fecha_de_cierre` falla (`esp-006 != esp-007`). Se agregó también `test_abiertos_siguen_ordenados_por_fecha_de_creacion`, que ya pasaba y protege el comportamiento previo.
+
+**Qué se cambió.** Se elige la columna de orden según el estatus que se lista (`cerrado_en` para cerrados, `creado_en` para abiertos) y se usa en las dos ramas (dueño y cliente). La columna sale de un valor fijo, no del usuario.
+
+**Verde.** `44 passed`. La rama del cliente comparte el mismo cambio, pero el seed no tiene ningún cliente con dos cerrados, así que solo la rama del dueño tiene un test directo.
+
+**Archivos.** `backend/app/routers/espacios.py`, `backend/tests/test_espacios.py`.
+
+## ISS-10: un nombre de solo espacios es inválido
+
+**Qué estaba mal.** `Field(min_length=1)` validaba antes del `.strip()`. Un nombre `"   "` pasaba la validación, respondía `201` y se guardaba como cadena vacía. Los docs exigen entre 1 y 80 caracteres.
+
+**Rojo.** `test_nombre_de_solo_espacios_regresa_422` falla (`201 == 422`). Se agregó `test_nombre_se_guarda_sin_espacios_en_los_extremos`, que ya pasaba (`"  Sabritas Q4  "` se guarda como `"Sabritas Q4"`).
+
+**Qué se cambió.** Un validador de Pydantic recorta el nombre antes de aplicar `min_length` y `max_length`. Cuatro líneas en el modelo `NuevoEspacio`.
+
+**Verde.** `44 passed`.
 
 **Archivos.** `backend/app/routers/espacios.py`, `backend/tests/test_espacios.py`.

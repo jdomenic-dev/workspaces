@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from ..auth import usuario_actual, workspace_de
 from ..db import db
@@ -31,22 +31,24 @@ def _resumen(fila: sqlite3.Row) -> dict:
 
 def _espacios_visibles(conn: sqlite3.Connection, usuario: sqlite3.Row, estatus: Estatus) -> list[sqlite3.Row]:
     """El dueño ve los espacios de su workspace; el cliente, los espacios donde fue invitado."""
+    # Los cerrados van por fecha de cierre; los abiertos, por fecha de creación (más reciente primero).
+    orden = "e.cerrado_en" if estatus == "cerrado" else "e.creado_en"
     if usuario["tipo"] == "dueno":
         ws = workspace_de(conn, usuario)
         return conn.execute(
-            """
+            f"""
             SELECT e.* FROM espacios e
             WHERE e.workspace_id = ? AND e.estatus = ?
-            ORDER BY e.creado_en DESC
+            ORDER BY {orden} DESC
             """,
             (ws["id"], estatus),
         ).fetchall()
     return conn.execute(
-        """
+        f"""
         SELECT DISTINCT e.* FROM espacios e
         JOIN espacio_invitados ei ON ei.espacio_id = e.id
         WHERE ei.usuario_id = ? AND e.estatus = ?
-        ORDER BY e.creado_en DESC
+        ORDER BY {orden} DESC
         """,
         (usuario["id"], estatus),
     ).fetchall()
@@ -77,6 +79,11 @@ class NuevoEspacio(BaseModel):
     nombre: str = Field(min_length=1, max_length=80)
     reporte_id: str
     invitados: list[str] = Field(default_factory=list)
+
+    @field_validator("nombre", mode="before")
+    @classmethod
+    def _recortar_nombre(cls, valor):
+        return valor.strip() if isinstance(valor, str) else valor
 
 
 @router.post("/espacios", status_code=201)

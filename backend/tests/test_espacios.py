@@ -130,3 +130,43 @@ def test_abrir_espacio_valida_invitados(client, invitados, codigo):
     assert resp.status_code == codigo
     despues = client.get("/api/espacios?estatus=abierto", headers=como("u-laura")).json()
     assert [e["id"] for e in despues] == [e["id"] for e in antes]
+
+
+# ISS-06: los cerrados van por fecha de cierre (mas reciente primero); los abiertos, por fecha de creacion.
+def test_cerrados_se_ordenan_por_fecha_de_cierre(client):
+    resp = client.get("/api/espacios?estatus=cerrado", headers=como("u-laura"))
+    assert resp.status_code == 200
+    # cerrado_en: esp-007 (15-may), esp-005 (30-abr), esp-006 (10-abr)
+    assert [e["id"] for e in resp.json()] == ["esp-007", "esp-005", "esp-006"]
+
+
+def test_abiertos_siguen_ordenados_por_fecha_de_creacion(client):
+    resp = client.get("/api/espacios?estatus=abierto", headers=como("u-laura"))
+    assert resp.status_code == 200
+    # creado_en: esp-003 (15-ago), esp-002 (2-jul), esp-001 (10-jun), esp-004 (20-may)
+    assert [e["id"] for e in resp.json()] == ["esp-003", "esp-002", "esp-001", "esp-004"]
+
+
+# ISS-10: un nombre de solo espacios es invalido (422); los espacios de los extremos se recortan.
+def test_nombre_de_solo_espacios_regresa_422(client):
+    antes = client.get("/api/espacios?estatus=abierto", headers=como("u-laura")).json()
+
+    resp = client.post(
+        "/api/espacios",
+        json={"nombre": "   ", "reporte_id": "rep-001"},
+        headers=como("u-laura"),
+    )
+
+    assert resp.status_code == 422
+    despues = client.get("/api/espacios?estatus=abierto", headers=como("u-laura")).json()
+    assert [e["id"] for e in despues] == [e["id"] for e in antes]
+
+
+def test_nombre_se_guarda_sin_espacios_en_los_extremos(client):
+    resp = client.post(
+        "/api/espacios",
+        json={"nombre": "  Sabritas Q4  ", "reporte_id": "rep-001"},
+        headers=como("u-laura"),
+    )
+    assert resp.status_code == 201
+    assert resp.json()["nombre"] == "Sabritas Q4"
