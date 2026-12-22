@@ -1,3 +1,4 @@
+import pytest
 from conftest import como
 
 
@@ -68,3 +69,23 @@ def test_no_invitado_no_ve_detalle(client):
 def test_espacio_inexistente_regresa_404(client):
     resp = client.get("/api/espacios/esp-nope", headers=como("u-laura"))
     assert resp.status_code == 404
+
+
+# ISS-01: un cliente solo lista los espacios donde fue invitado (regla central).
+# Segun el seed: usuario, ids abiertos esperados, ids cerrados esperados.
+# u-sofia es cliente de dos duenos (Pepsi y Grupo Modelo) y ve ambos; u-ruben no tiene invitaciones.
+INVITACIONES_POR_CLIENTE = [
+    ("u-marta", {"esp-001", "esp-004"}, {"esp-005"}),
+    ("u-sofia", {"esp-002", "esp-003", "esp-008"}, {"esp-006"}),
+    ("u-carlos", {"esp-003"}, {"esp-007"}),
+    ("u-elena", {"esp-009"}, {"esp-010"}),
+    ("u-ruben", set(), set()),
+]
+
+
+@pytest.mark.parametrize(("usuario", "abiertos", "cerrados"), INVITACIONES_POR_CLIENTE)
+def test_cliente_solo_lista_espacios_donde_esta_invitado(client, usuario, abiertos, cerrados):
+    for estatus, esperados in (("abierto", abiertos), ("cerrado", cerrados)):
+        resp = client.get(f"/api/espacios?estatus={estatus}", headers=como(usuario))
+        assert resp.status_code == 200
+        assert {e["id"] for e in resp.json()} == esperados, f"{usuario} / {estatus}"
