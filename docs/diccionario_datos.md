@@ -51,7 +51,7 @@ Todas las fechas se guardan en UTC con formato ISO 8601, por ejemplo `2024-06-10
 
 Llave primaria compuesta: (`espacio_id`, `usuario_id`).
 
-## mensajes (por construir)
+## mensajes
 
 | Campo | Tipo | Obligatorio | Descripción |
 | --- | --- | --- | --- |
@@ -61,4 +61,4 @@ Llave primaria compuesta: (`espacio_id`, `usuario_id`).
 | texto | texto | sí | Contenido del mensaje. |
 | enviado_en | fecha | sí | Momento del envío. |
 
-La tabla no existe todavía en `schema.sql`.
+La tabla se crea en `schema.sql` (`CREATE TABLE IF NOT EXISTS`) con un índice por (`espacio_id`, `enviado_en`).
