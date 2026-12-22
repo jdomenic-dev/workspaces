@@ -105,7 +105,8 @@ backend/
     routers/
       usuarios.py    # GET /api/usuarios, GET /api/me
       workspace.py   # GET /api/workspace
-      espacios.py    # GET/POST /api/espacios, GET /api/espacios/{id}, POST .../cerrar
+      espacios.py    # GET/POST /api/espacios, GET /api/espacios/{id}, POST .../cerrar,
+                     # POST .../invitados
       mensajes.py    # GET/POST /api/espacios/{id}/mensajes
       reportes.py    # GET /api/reportes, GET /api/reportes/{id}/html
   reportes/          # archivos HTML de los reportes

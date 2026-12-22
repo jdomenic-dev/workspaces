@@ -205,3 +205,60 @@ def cerrar_espacio(
     conn.commit()
     fila = conn.execute("SELECT * FROM espacios WHERE id = ?", (espacio_id,)).fetchone()
     return _detalle_espacio(conn, fila)
+
+
+def espacio_del_dueno(
+    espacio_id: str,
+    usuario: sqlite3.Row = Depends(usuario_actual),
+    conn: sqlite3.Connection = Depends(db),
+) -> sqlite3.Row:
+    """Dependencia: 401 -> 404 -> 403 antes de validar el cuerpo (que da 422)."""
+    return _espacio_del_dueno(conn, usuario, espacio_id)
+
+
+class NuevoInvitado(BaseModel):
+    usuario_id: str = Field(min_length=1)
+
+    @field_validator("usuario_id", mode="before")
+    @classmethod
+    def _recortar_usuario_id(cls, valor):
+        return valor.strip() if isinstance(valor, str) else valor
+
+
+@router.post("/espacios/{espacio_id}/invitados", status_code=201)
+def invitar_cliente(
+    datos: NuevoInvitado,
+    espacio: sqlite3.Row = Depends(espacio_del_dueno),
+    conn: sqlite3.Connection = Depends(db),
+):
+    """Invita a un cliente a un espacio (abierto o cerrado). Solo el dueño del workspace."""
+    invitado = conn.execute(
+        "SELECT id, nombre, empresa, tipo FROM usuarios WHERE id = ?", (datos.usuario_id,)
+    ).fetchone()
+    if invitado is None:
+        raise HTTPException(status_code=404, detail="Usuario no encontrado")
+    if invitado["tipo"] != "cliente":
+        raise HTTPException(status_code=422, detail="Solo se puede invitar a usuarios de tipo cliente")
+    ya_invitado = conn.execute(
+        "SELECT 1 FROM espacio_invitados WHERE espacio_id = ? AND usuario_id = ?",
+        (espacio["id"], invitado["id"]),
+    ).fetchone()
+    if ya_invitado is not None:
+        raise HTTPException(status_code=409, detail="El cliente ya está invitado a este espacio")
+    invitado_en = ahora()
+    try:
+        conn.execute(
+            "INSERT INTO espacio_invitados (espacio_id, usuario_id, invitado_en) VALUES (?, ?, ?)",
+            (espacio["id"], invitado["id"], invitado_en),
+        )
+    except sqlite3.IntegrityError:
+        # Otra petición invitó al mismo cliente entre la comprobación y el INSERT (PK espacio_id + usuario_id).
+        conn.rollback()
+        raise HTTPException(status_code=409, detail="El cliente ya está invitado a este espacio")
+    conn.commit()
+    return {
+        "id": invitado["id"],
+        "nombre": invitado["nombre"],
+        "empresa": invitado["empresa"],
+        "invitado_en": invitado_en,
+    }
