@@ -55,7 +55,7 @@ docker compose down -v
 
 Requiere Python 3.12 o superior y Node 20 o superior.
 
-Backend:
+Backend. Si ya existe una carpeta `backend/.venv` que no funciona (por ejemplo, venía copiada de otra máquina), bórrala antes de crear la tuya:
 
 ```bash
 cd backend

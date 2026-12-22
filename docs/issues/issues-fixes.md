@@ -20,6 +20,7 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 12 | ISS-11 | Bajo | Error de ortografía en el formulario de nuevo espacio | `fix(frontend): show workspace load errors, fix typo and encode space id` | Corregido |
 | 13 | ISS-13 | Bajo | Los ids no se codifican en las URLs del cliente HTTP | `fix(frontend): show workspace load errors, fix typo and encode space id` | Corregido |
 | 14 | ISS-12 | Bajo | El reporte embebido no usa sandbox ni política de seguridad | `fix(frontend): sandbox the embedded report iframe` | Corregido |
+| 15 | ISS-15 | Bajo | El `.venv` y las cachés se incluyeron en el paquete recibido | `docs(readme): warn about a venv copied from another machine` | Corregido (documentación) |
 
 El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerrequisito** de los demás tests de regresión: varios comparan listas exactas y un test que escribe en la base compartida los volvería dependientes del orden de ejecución.
 
@@ -196,3 +197,17 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 **Verificación.** `npm run typecheck` sin errores. En un Chrome real, con `u-marta` en el espacio `esp-001`: el `iframe` tiene `sandbox=""`; un script inyectado en el reporte **no se ejecuta** con el `sandbox` y **sí se ejecuta** al quitar el atributo (misma página, misma prueba). El reporte se sigue viendo completo y con sus estilos, porque los reportes solo usan CSS en línea.
 
 **Archivos.** `frontend/src/pages/Espacio.tsx`.
+
+---
+
+## ISS-15: el `.venv` de otra máquina no debe confundir al clonar
+
+**Qué estaba mal.** El paquete recibido traía `backend/.venv/` creado en otra máquina (`C:\Users\AnaDatswhy\...`). Ese entorno no se puede ejecutar y confunde a quien lo usa tal cual.
+
+**Qué se verificó.** No es un defecto de código y no entró al repositorio: `git ls-files` no lista ningún archivo de `.venv` (0 resultados) y `.gitignore` lo excluye (`.gitignore:3: .venv/`). Cualquiera que clone el repo recibe una carpeta limpia.
+
+**Qué se cambió.** El README, en la opción local, ahora indica borrar un `backend/.venv` que no funcione (por ejemplo, copiado de otra máquina) antes de crear el propio.
+
+**Sin test ni captura de la app.** La evidencia es el resultado de `git ls-files` filtrando `.venv` (vacío) y de `git check-ignore -v backend/.venv`.
+
+**Archivos.** `README.md`.
