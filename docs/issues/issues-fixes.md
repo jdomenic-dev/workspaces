@@ -21,6 +21,7 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 13 | ISS-13 | Bajo | Los ids no se codifican en las URLs del cliente HTTP | `fix(frontend): show workspace load errors, fix typo and encode space id` | Corregido |
 | 14 | ISS-12 | Bajo | El reporte embebido no usa sandbox ni política de seguridad | `fix(frontend): sandbox the embedded report iframe` | Corregido |
 | 15 | ISS-15 | Bajo | El `.venv` y las cachés se incluyeron en el paquete recibido | `docs(readme): warn about a venv copied from another machine` | Corregido (documentación) |
+| 16 | ISS-14 | Bajo | Las imágenes Docker no son reproducibles ni mínimas | `fix(docker): slim images, install with the lockfile and split dev dependencies` | Corregido |
 
 El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerrequisito** de los demás tests de regresión: varios comparan listas exactas y un test que escribe en la base compartida los volvería dependientes del orden de ejecución.
 
@@ -224,3 +225,30 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 **Sin test ni captura de la app.** La evidencia es el resultado de `git ls-files` filtrando `.venv` (vacío) y de `git check-ignore -v backend/.venv`.
 
 **Archivos.** `README.md`.
+
+---
+
+## ISS-14: imágenes Docker mínimas y reproducibles
+
+**Qué estaba mal.** (a) Sin `.dockerignore`, `COPY . .` metía en la imagen del backend el `.venv` local y la carpeta `data/` con la base de desarrollo. (b) La imagen del front copiaba solo `package.json` y corría `npm install`, ignorando `package-lock.json`. (c) `pytest` y `httpx` estaban en `requirements.txt`, así que viajaban en la imagen de ejecución.
+
+**Medición antes y después** (imágenes construidas con las etiquetas `iss14-*`, ya eliminadas):
+
+| Medida | Antes | Después |
+| --- | --- | --- |
+| Contenido de `/app` en el backend | 44 MB, con `.venv` (44 MB) y `data/` | 436 KB, sin `.venv` ni `data/` |
+| `pytest` y `httpx` en la imagen del backend | instalados | no están |
+| Imagen del backend | 314 MB | 247 MB |
+| Imagen del front | 600 MB | 330 MB |
+| Instalación del front | `npm install`, 70 paquetes, 81 s | `npm ci`, 71 paquetes, 5 s |
+
+La imagen nueva del backend arranca: `GET /api/health` responde `{"ok":true}` y la base propia del contenedor trae los 7 usuarios del seed, no los datos locales.
+
+**Qué se cambió.**
+- `backend/.dockerignore` (`.venv/`, `data/`, cachés) y `frontend/.dockerignore` (`node_modules/`, `dist/`).
+- `frontend/Dockerfile` copia `package.json` y `package-lock.json` y usa `npm ci`, con las versiones exactas del lockfile.
+- `backend/requirements.txt` queda solo con las dependencias de ejecución. `backend/requirements-dev.txt` las incluye (`-r requirements.txt`) y agrega `pytest` y `httpx`. El README manda instalar `requirements-dev.txt` para correr el proyecto y las pruebas en local; el `Dockerfile` sigue usando `requirements.txt`.
+
+**Verificación.** `docker compose config` sigue siendo válido y `pip install --dry-run -r requirements-dev.txt` resuelve bien. La diferencia de 81 s a 5 s no es una comparación pura (cambió también la caché de capas), pero `npm ci` evita resolver versiones.
+
+**Archivos.** `backend/.dockerignore`, `frontend/.dockerignore`, `frontend/Dockerfile`, `backend/requirements.txt`, `backend/requirements-dev.txt`, `README.md`.
