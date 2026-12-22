@@ -10,6 +10,8 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 2 | ISS-01 | Crítico | Un cliente ve espacios a los que no fue invitado | `fix(espacios): list only the spaces a client was invited to` | Corregido |
 | 3 | ISS-16 | Bajo | El comando de pruebas del README no funciona | `fix(tests): add pythonpath so plain pytest works` | Corregido |
 | 4 | ISS-02 | Crítico | El HTML del reporte se entrega sin autenticar ni autorizar | `fix(reportes): require authorization to read a report` | Corregido |
+| 5 | ISS-03 | Alto | La métrica de espacios abiertos cuenta también los cerrados | `fix(workspace): count only open spaces in the metric` | Corregido |
+| 6 | ISS-07 | Medio | Los tests existentes no detectan los defectos de las reglas | `fix(workspace): count only open spaces in the metric` | Corregido (parcial: ver nota) |
 
 El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerrequisito** de los demás tests de regresión: varios comparan listas exactas y un test que escribe en la base compartida los volvería dependientes del orden de ejecución.
 
@@ -70,3 +72,27 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 **Verde.** `32 passed`. `npm run typecheck` sin errores. Prueba con la API en marcha: sin header `401`; `u-ruben` (sin invitaciones) `403`; `u-marta` en `rep-001` `200`; `u-marta` en `rep-002` `403`; `u-laura` (dueña) `200`; `u-diego` (otro dueño) `403`; reporte inexistente `404`. Una verificación independiente confirmó que quitar el chequeo de acceso hace fallar 3 tests.
 
 **Archivos.** `backend/app/routers/reportes.py`, `backend/tests/test_reportes.py`, `frontend/src/api.ts`, `frontend/src/pages/Espacio.tsx`.
+
+---
+
+## ISS-03: la métrica cuenta solo los espacios abiertos
+
+**Qué estaba mal.** `GET /api/workspace` calculaba `espacios_abiertos` con `COUNT(*)` sobre todos los espacios del workspace, sin filtrar por estatus. Pepsi mostraba 7 y debía mostrar 4.
+
+**Rojo.** Con el `assert` de ISS-07 ya escrito, `test_metrica_espacios_abiertos` falla (`7 == 4`) y el test nuevo para Grupo Modelo también (`3 == 2`).
+
+**Qué se cambió.** La consulta ahora lleva `AND estatus = 'abierto'`. Una línea en `backend/app/routers/workspace.py`.
+
+**Verde.** `33 passed`. Con la API en marcha, `u-laura` pasa de `espacios_abiertos: 7` a `4`.
+
+**Archivos.** `backend/app/routers/workspace.py`, `backend/tests/test_workspace.py`.
+
+## ISS-07: el test de la métrica ahora sí comprueba algo
+
+**Qué estaba mal.** `test_metrica_espacios_abiertos` terminaba con `datos["espacios_abiertos"]` sin `assert`, así que nunca podía fallar y escondía ISS-03.
+
+**Qué se cambió.** Se completó con `assert datos["espacios_abiertos"] == 4` y se agregó un test para otro workspace (`u-diego`, esperado `2`), para que el valor no pueda estar fijo en el código.
+
+**Nota (corrección parcial).** Este commit arregla el test sin `assert`. La otra parte de ISS-07, "agregar un test de regresión por cada issue funcional", se cumple a medida que se corrige cada issue; por eso el estado final se confirmará al cerrar todos.
+
+**Archivos.** `backend/tests/test_workspace.py`.
