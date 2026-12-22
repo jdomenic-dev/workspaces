@@ -35,6 +35,20 @@ export const api = {
   reportes: (usuarioId: string) => request<Reporte[]>("/api/reportes", usuarioId),
   crearEspacio: (usuarioId: string, datos: { nombre: string; reporte_id: string; invitados: string[] }) =>
     request<EspacioResumen>("/api/espacios", usuarioId, { method: "POST", body: JSON.stringify(datos) }),
-  urlReporteHtml: (reporteId: string, usuarioId: string) =>
-    `/api/reportes/${reporteId}/html?usuario_id=${encodeURIComponent(usuarioId)}`,
+  reporteHtml: async (usuarioId: string, reporteId: string): Promise<string> => {
+    const resp = await fetch(`/api/reportes/${encodeURIComponent(reporteId)}/html`, {
+      headers: { "X-User-Id": usuarioId },
+    });
+    if (!resp.ok) {
+      let detalle = resp.statusText;
+      try {
+        const cuerpo = await resp.json();
+        if (typeof cuerpo?.detail === "string") detalle = cuerpo.detail;
+      } catch {
+        /* sin cuerpo JSON */
+      }
+      throw new ApiError(resp.status, detalle);
+    }
+    return await resp.text();
+  },
 };

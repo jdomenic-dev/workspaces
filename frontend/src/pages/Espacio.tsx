@@ -27,6 +27,26 @@ export default function Espacio() {
       .finally(() => setCargando(false));
   }, [id, usuarioId]);
 
+  const [htmlReporte, setHtmlReporte] = useState<string | null>(null);
+  const [errorReporte, setErrorReporte] = useState<string | null>(null);
+  const reporteId = espacio?.reporte?.id;
+
+  useEffect(() => {
+    setHtmlReporte(null);
+    setErrorReporte(null);
+    if (!reporteId) return;
+    let activo = true;
+    api
+      .reporteHtml(usuarioId, reporteId)
+      .then((html) => activo && setHtmlReporte(html))
+      .catch((e: unknown) => {
+        if (activo) setErrorReporte(e instanceof Error ? e.message : "No se pudo cargar el reporte");
+      });
+    return () => {
+      activo = false;
+    };
+  }, [reporteId, usuarioId]);
+
   const volver = usuario!.tipo === "dueno" ? "/workspace" : "/espacios";
 
   if (cargando) return <p className="cargando">Cargando el espacio...</p>;
@@ -62,11 +82,12 @@ export default function Espacio() {
         <section className="tarjeta reporte">
           <div className="seccion">REPORTE</div>
           <h3>{espacio.reporte?.titulo ?? "Sin reporte"}</h3>
-          {espacio.reporte && (
-            <iframe
-              title={espacio.reporte.titulo}
-              src={api.urlReporteHtml(espacio.reporte.id, usuarioId)}
-            />
+          {espacio.reporte && errorReporte && <p className="error">{errorReporte}</p>}
+          {espacio.reporte && !errorReporte && htmlReporte === null && (
+            <p className="cargando">Cargando reporte...</p>
+          )}
+          {espacio.reporte && htmlReporte !== null && (
+            <iframe title={espacio.reporte.titulo} srcDoc={htmlReporte} />
           )}
         </section>
 
