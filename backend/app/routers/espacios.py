@@ -87,6 +87,11 @@ def crear_espacio(
 ):
     """Abre un espacio nuevo en el workspace del dueño y deja invitados a los clientes indicados."""
     ws = workspace_de(conn, usuario)
+    reporte = conn.execute(
+        "SELECT 1 FROM reportes WHERE id = ? AND workspace_id = ?", (datos.reporte_id, ws["id"])
+    ).fetchone()
+    if reporte is None:
+        raise HTTPException(status_code=422, detail="El reporte no existe o no pertenece a tu workspace")
     espacio_id = f"esp-{uuid.uuid4().hex[:8]}"
     creado = ahora()
     conn.execute(

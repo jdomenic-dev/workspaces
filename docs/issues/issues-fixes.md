@@ -12,6 +12,7 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 4 | ISS-02 | Crítico | El HTML del reporte se entrega sin autenticar ni autorizar | `fix(reportes): require authorization to read a report` | Corregido |
 | 5 | ISS-03 | Alto | La métrica de espacios abiertos cuenta también los cerrados | `fix(workspace): count only open spaces in the metric` | Corregido |
 | 6 | ISS-07 | Medio | Los tests existentes no detectan los defectos de las reglas | `fix(workspace): count only open spaces in the metric` | Corregido (parcial: ver nota) |
+| 7 | ISS-04 | Alto | Se puede abrir un espacio con un reporte de otro workspace o inexistente | `fix(espacios): reject reports that do not belong to the workspace` | Corregido |
 
 El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerrequisito** de los demás tests de regresión: varios comparan listas exactas y un test que escribe en la base compartida los volvería dependientes del orden de ejecución.
 
@@ -96,3 +97,17 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 **Nota (corrección parcial).** Este commit arregla el test sin `assert`. La otra parte de ISS-07, "agregar un test de regresión por cada issue funcional", se cumple a medida que se corrige cada issue; por eso el estado final se confirmará al cerrar todos.
 
 **Archivos.** `backend/tests/test_workspace.py`.
+
+---
+
+## ISS-04: el reporte de un espacio nuevo debe ser del workspace del dueño
+
+**Qué estaba mal.** `POST /api/espacios` insertaba el `reporte_id` sin validarlo. Los docs exigen `422` si el reporte no pertenece al workspace del dueño. Con `NO-EXISTE` o con el reporte de otro workspace respondía `201`.
+
+**Rojo.** `test_abrir_espacio_con_reporte_ajeno_o_inexistente_regresa_422` (casos `rep-004`, de Grupo Modelo, y `NO-EXISTE`). Antes del arreglo: `2 failed` con `201 == 422`. El test comprueba además que la lista de abiertos no cambia (no se crea nada).
+
+**Qué se cambió.** Antes de insertar, se consulta `reportes WHERE id = ? AND workspace_id = ?`; si no hay fila, `422` con "El reporte no existe o no pertenece a tu workspace". Cinco líneas en `crear_espacio`.
+
+**Verde.** `35 passed`. El test existente `test_dueno_abre_espacio` (reporte propio) sigue pasando. Con la API en marcha, `rep-004` y `NO-EXISTE` responden `422`.
+
+**Archivos.** `backend/app/routers/espacios.py`, `backend/tests/test_espacios.py`.

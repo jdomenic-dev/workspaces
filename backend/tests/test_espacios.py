@@ -89,3 +89,19 @@ def test_cliente_solo_lista_espacios_donde_esta_invitado(client, usuario, abiert
         resp = client.get(f"/api/espacios?estatus={estatus}", headers=como(usuario))
         assert resp.status_code == 200
         assert {e["id"] for e in resp.json()} == esperados, f"{usuario} / {estatus}"
+
+
+# ISS-04: el reporte de un espacio nuevo debe existir y ser del workspace del dueno (422).
+@pytest.mark.parametrize("reporte_id", ["rep-004", "NO-EXISTE"])
+def test_abrir_espacio_con_reporte_ajeno_o_inexistente_regresa_422(client, reporte_id):
+    abiertos_antes = client.get("/api/espacios?estatus=abierto", headers=como("u-laura")).json()
+
+    resp = client.post(
+        "/api/espacios",
+        json={"nombre": "Reporte invalido", "reporte_id": reporte_id},
+        headers=como("u-laura"),
+    )
+
+    assert resp.status_code == 422
+    abiertos_despues = client.get("/api/espacios?estatus=abierto", headers=como("u-laura")).json()
+    assert [e["id"] for e in abiertos_despues] == [e["id"] for e in abiertos_antes]
