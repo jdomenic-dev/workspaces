@@ -87,7 +87,7 @@ export default function Espacio() {
             <p className="cargando">Cargando reporte...</p>
           )}
           {espacio.reporte && htmlReporte !== null && (
-            <iframe title={espacio.reporte.titulo} srcDoc={htmlReporte} />
+            <iframe title={espacio.reporte.titulo} srcDoc={htmlReporte} sandbox="" />
           )}
         </section>
 

@@ -19,6 +19,7 @@ Registro, en el orden en que se hicieron, de cada issue de `issues-identificados
 | 11 | ISS-08 | Medio | El front queda en "Cargando..." infinito si falla la carga del workspace | `fix(frontend): show workspace load errors, fix typo and encode space id` | Corregido |
 | 12 | ISS-11 | Bajo | Error de ortografía en el formulario de nuevo espacio | `fix(frontend): show workspace load errors, fix typo and encode space id` | Corregido |
 | 13 | ISS-13 | Bajo | Los ids no se codifican en las URLs del cliente HTTP | `fix(frontend): show workspace load errors, fix typo and encode space id` | Corregido |
+| 14 | ISS-12 | Bajo | El reporte embebido no usa sandbox ni política de seguridad | `fix(frontend): sandbox the embedded report iframe` | Corregido |
 
 El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerrequisito** de los demás tests de regresión: varios comparan listas exactas y un test que escribe en la base compartida los volvería dependientes del orden de ejecución.
 
@@ -181,3 +182,17 @@ El orden no es estrictamente por severidad. ISS-09 va primero porque es **prerre
 **Qué estaba mal.** `api.espacio` interpolaba el id sin `encodeURIComponent`; un id con `/`, `?` o `#` rompería la ruta. (La otra función citada en el issue, la del HTML del reporte, ya se corrigió con ISS-02.)
 
 **Qué se cambió.** El id pasa por `encodeURIComponent`. **Archivos.** `frontend/src/api.ts`.
+
+---
+
+## ISS-12: el reporte embebido corre en un `iframe` con `sandbox`
+
+**Qué estaba mal.** El `iframe` que muestra el reporte no tenía restricciones: cualquier `<script>` dentro de un reporte se ejecutaría con el mismo origen que la aplicación y podría leer o falsificar la sesión guardada en `localStorage`. Hoy los 5 reportes son HTML estático sin scripts, así que era un riesgo latente.
+
+**Qué se cambió.** Se agregó `sandbox=""` al `iframe` de `Espacio.tsx`. Un `sandbox` vacío aplica todas las restricciones: no se ejecutan scripts, no hay formularios y el documento queda en un origen aislado, sin acceso a `localStorage` ni a la sesión.
+
+**Sobre la cabecera CSP del issue.** El issue proponía además una cabecera `Content-Security-Policy` en la respuesta del reporte. Desde ISS-02 el reporte se pide con `fetch` y se muestra con `srcDoc`; un documento `srcdoc` hereda la política del documento que lo contiene y **no** aplica las cabeceras de la respuesta original, así que esa cabecera no tendría efecto. La protección efectiva es el `sandbox`, y por eso no se agregó la cabecera.
+
+**Verificación.** `npm run typecheck` sin errores. En un Chrome real, con `u-marta` en el espacio `esp-001`: el `iframe` tiene `sandbox=""`; un script inyectado en el reporte **no se ejecuta** con el `sandbox` y **sí se ejecuta** al quitar el atributo (misma página, misma prueba). El reporte se sigue viendo completo y con sus estilos, porque los reportes solo usan CSS en línea.
+
+**Archivos.** `frontend/src/pages/Espacio.tsx`.
