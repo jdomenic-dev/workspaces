@@ -18,6 +18,7 @@ Estado: **Aplicada** si el código ya la implementa, **Pendiente** si se aplicar
 | D10 | ¿Cómo se alinean los mensajes propios (derecha) y ajenos (izquierda)? | Con un estilo en línea (`textAlign`) en cada mensaje. | `styles.css` no define clases para mensajes y el doc pide no agregar librerías ni estilos nuevos. | Aplicada |
 | D11 | Espaciado entre la caja de escribir, el selector de invitar y la sección Acciones del dueño | Márgenes mínimos en línea (8 px bajo los campos, 28 px antes de las acciones). | Sin ellos los botones quedaban pegados al campo de arriba; no se tocó `styles.css`. | Aplicada |
 | D12 | ¿Qué se muestra si falla la red? | El mensaje del servidor o del proxy (por ejemplo `Internal Server Error`) y, si no hay respuesta, "No se pudo conectar con el servidor", siempre con la clase `.error`. | El doc pide un mensaje con `.error`, nunca una pantalla en blanco ni un "Cargando..." infinito. | Aplicada |
+| D13 | ¿Qué pasa cuando hay muchos mensajes? | La lista tiene una altura máxima de 320 px con barra de desplazamiento propia. Abre en el mensaje más reciente y sigue a los nuevos solo si el lector ya estaba al final; si subió a leer, no se mueve. Al enviar uno propio baja al final. | El doc no lo define y, sin límite, la tarjeta crecía sin fin y empujaba las acciones del dueño hacia abajo. | Aplicada |
 
 ## Qué cambiaría si el evaluador decide distinto
 

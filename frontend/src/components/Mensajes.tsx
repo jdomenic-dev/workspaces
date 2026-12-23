@@ -24,6 +24,9 @@ export default function Mensajes({ espacioId, usuarioId, cerrado }: Props) {
   const [enviando, setEnviando] = useState(false);
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
   const vigente = useRef(0);
+  const lista = useRef<HTMLDivElement>(null);
+  // Se sigue a los mensajes nuevos solo si el lector ya estaba al final de la lista.
+  const alFinal = useRef(true);
 
   const cargar = useCallback(() => {
     const turno = vigente.current;
@@ -42,6 +45,7 @@ export default function Mensajes({ espacioId, usuarioId, cerrado }: Props) {
 
   useEffect(() => {
     vigente.current += 1;
+    alFinal.current = true;
     setMensajes(null);
     setErrorCarga(null);
     setErrorEnvio(null);
@@ -53,6 +57,11 @@ export default function Mensajes({ espacioId, usuarioId, cerrado }: Props) {
     };
   }, [cargar]);
 
+  useEffect(() => {
+    const el = lista.current;
+    if (el && alFinal.current) el.scrollTop = el.scrollHeight;
+  }, [mensajes]);
+
   async function enviar(ev: FormEvent) {
     ev.preventDefault();
     const limpio = texto.trim();
@@ -63,6 +72,7 @@ export default function Mensajes({ espacioId, usuarioId, cerrado }: Props) {
     try {
       const nuevo = await api.enviarMensaje(usuarioId, espacioId, limpio);
       if (turno !== vigente.current) return;
+      alFinal.current = true;
       setMensajes((prev) => unir(prev ?? [], [nuevo]));
       setTexto("");
     } catch (e) {
@@ -80,16 +90,28 @@ export default function Mensajes({ espacioId, usuarioId, cerrado }: Props) {
       {mensajes !== null && mensajes.length === 0 && (
         <p className="vacio">Todavía no hay mensajes en este espacio.</p>
       )}
-      {mensajes !== null &&
-        mensajes.map((m) => (
-          <div
-            key={m.id}
-            style={{ textAlign: m.autor.id === usuarioId ? "right" : "left", padding: "8px 0", borderTop: "1px solid var(--borde)", fontSize: 14 }}
-          >
-            <b>{m.autor.nombre}</b> · {m.autor.empresa} · {formatoHora.format(new Date(m.enviado_en))}
-            <div style={{ overflowWrap: "anywhere" }}>{m.texto}</div>
-          </div>
-        ))}
+      {mensajes !== null && mensajes.length > 0 && (
+        <div
+          ref={lista}
+          role="log"
+          aria-label="Lista de mensajes"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            alFinal.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+          }}
+          style={{ maxHeight: 320, overflowY: "auto" }}
+        >
+          {mensajes.map((m) => (
+            <div
+              key={m.id}
+              style={{ textAlign: m.autor.id === usuarioId ? "right" : "left", padding: "8px 0", borderTop: "1px solid var(--borde)", fontSize: 14 }}
+            >
+              <b>{m.autor.nombre}</b> · {m.autor.empresa} · {formatoHora.format(new Date(m.enviado_en))}
+              <div style={{ overflowWrap: "anywhere" }}>{m.texto}</div>
+            </div>
+          ))}
+        </div>
+      )}
       {errorCarga && (
         <>
           <p className="error">{errorCarga}</p>
