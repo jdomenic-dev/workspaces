@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field, field_validator
 
 from ..auth import usuario_actual, workspace_de
@@ -262,3 +262,25 @@ def invitar_cliente(
         "empresa": invitado["empresa"],
         "invitado_en": invitado_en,
     }
+
+
+@router.delete("/espacios/{espacio_id}/invitados/{usuario_id}", status_code=204)
+def quitar_cliente(
+    usuario_id: str,
+    espacio: sqlite3.Row = Depends(espacio_del_dueno),
+    conn: sqlite3.Connection = Depends(db),
+):
+    """Quita a un cliente de un espacio (abierto o cerrado). Solo el dueño del workspace.
+
+    Sus mensajes se conservan. El acceso al espacio, a su reporte y a sus mensajes se revisa
+    contra `espacio_invitados` en cada petición, así que el efecto es inmediato.
+    """
+    cambio = conn.execute(
+        "DELETE FROM espacio_invitados WHERE espacio_id = ? AND usuario_id = ?",
+        (espacio["id"], usuario_id),
+    )
+    if cambio.rowcount == 0:
+        conn.rollback()
+        raise HTTPException(status_code=404, detail="El cliente no está invitado a este espacio")
+    conn.commit()
+    return Response(status_code=204)
