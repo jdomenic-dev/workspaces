@@ -12,6 +12,7 @@ Lo que ya existe:
 - Workspace del dueño: métrica de espacios abiertos, lista de espacios abiertos, lista de espacios cerrados y formulario para abrir un espacio nuevo.
 - Vista del cliente: espacios a los que fue invitado.
 - Detalle de un espacio: reporte embebido y lista de participantes.
+- Conversación del espacio: mensajes con recarga cada 10 segundos, caja para escribir y, para el dueño, invitar o quitar clientes y cerrar el espacio.
 - Pruebas de backend con pytest.
 
 Lo que falta por construir está descrito en `docs/reglas_negocio.md` (sección "Por construir") y en `docs/especificacion_ui.md`.
@@ -117,7 +118,7 @@ frontend/
     types.ts         # tipos compartidos con el back
     App.tsx          # sesión y rutas
     pages/           # Login, Workspace, MisEspacios, Espacio
-    components/      # Layout, ListaEspacios, NuevoEspacio
+    components/      # Layout, ListaEspacios, NuevoEspacio, Mensajes, AccionesDueno
 docs/
   reglas_negocio.md
   diccionario_datos.md

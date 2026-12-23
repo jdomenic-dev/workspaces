@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { api, ApiError } from "../api";
+import { api, ApiError, mensajeDeError } from "../api";
+import AccionesDueno from "../components/AccionesDueno";
+import Mensajes from "../components/Mensajes";
 import { useSesion } from "../App";
-import type { EspacioDetalle } from "../types";
+import type { EspacioDetalle, Invitado } from "../types";
 
 export default function Espacio() {
   const { id } = useParams<{ id: string }>();
@@ -47,6 +49,19 @@ export default function Espacio() {
     };
   }, [reporteId, usuarioId]);
 
+  const [errorQuitar, setErrorQuitar] = useState<string | null>(null);
+
+  async function quitar(invitado: Invitado) {
+    if (!espacio || !window.confirm(`¿Quitar a ${invitado.nombre} del espacio?`)) return;
+    setErrorQuitar(null);
+    try {
+      await api.quitar(usuarioId, espacio.id, invitado.id);
+      setEspacio((prev) => (prev ? { ...prev, invitados: prev.invitados.filter((i) => i.id !== invitado.id) } : prev));
+    } catch (e) {
+      setErrorQuitar(mensajeDeError(e));
+    }
+  }
+
   const volver = usuario!.tipo === "dueno" ? "/workspace" : "/espacios";
 
   if (cargando) return <p className="cargando">Cargando el espacio...</p>;
@@ -61,6 +76,8 @@ export default function Espacio() {
     );
   }
   if (!espacio) return null;
+
+  const esDueno = usuario!.tipo === "dueno" && usuario!.id === espacio.dueno.id;
 
   return (
     <>
@@ -99,12 +116,30 @@ export default function Espacio() {
               <b>{espacio.dueno.nombre}</b> · {espacio.dueno.empresa} · dueño
             </li>
             {espacio.invitados.map((i) => (
-              <li key={i.id}>
-                <b>{i.nombre}</b> · {i.empresa}
+              <li key={i.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span>
+                  <b>{i.nombre}</b> · {i.empresa}
+                </span>
+                {esDueno && (
+                  <button type="button" className="btn secundario" onClick={() => quitar(i)}>
+                    Quitar
+                  </button>
+                )}
               </li>
             ))}
           </ul>
-          <p className="vacio">La conversación de este espacio está por construirse.</p>
+          {errorQuitar && <p className="error">{errorQuitar}</p>}
+
+          <Mensajes espacioId={espacio.id} usuarioId={usuarioId} cerrado={espacio.estatus === "cerrado"} />
+
+          {esDueno && (
+            <AccionesDueno
+              espacio={espacio}
+              usuarioId={usuarioId}
+              onInvitado={(i) => setEspacio((prev) => (prev ? { ...prev, invitados: [...prev.invitados, i] } : prev))}
+              onCerrado={setEspacio}
+            />
+          )}
         </aside>
       </div>
     </>
